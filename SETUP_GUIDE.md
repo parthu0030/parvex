@@ -4,26 +4,30 @@ This walks you through everything needed to get the website **and** the
 `/admin` dashboard running, from a completely empty environment. No prior
 experience with Postgres/Cloudinary/Resend assumed.
 
-You need four things before the app will run:
+You need a database and Node.js to run the app. Cloudinary and an email
+provider are needed for uploads and enquiry emails:
 
 1. **A Postgres database** (free options below)
 2. **A Cloudinary account** (for images/files — free tier is enough)
-3. **A Resend account** (to email you when someone submits the Contact form)
-4. **Node.js 20+** installed on your machine
+3. **An email provider** to notify you when someone submits the Contact form:
+   SMTP (for example a Gmail App Password) or a Resend account
+4. **Node.js 20.9+** installed on your machine (required by Next.js 16)
 
 Total time: ~20 minutes.
 
 ---
 
-## Step 0 — Unzip and install
+## Step 0 — Clone and install
 
 ```bash
-unzip parvex-final.zip -d parvex
+git clone https://github.com/parthu0030/parvex.git
 cd parvex
 npm install
 ```
 
-This installs Next.js, Prisma, Better Auth, Cloudinary's SDK, etc. Takes 1–2 minutes.
+The repository is about 400 MB (photos and videos in `public/`), so the clone
+can take a few minutes. `npm install` installs Next.js, Prisma, Better Auth,
+Cloudinary's SDK, etc. and runs `prisma generate` automatically.
 
 ---
 
@@ -83,8 +87,11 @@ folders automatically the first time you upload something (`parvex/projects`,
 ## Step 3 — Get a Resend API key (for email notifications)
 
 This powers the email you get whenever someone submits the Contact form.
-**The form still works and saves every enquiry to your database even if you
-skip this step** — you'd just check `/admin/messages` instead of your inbox.
+Every enquiry is saved to your database (visible in `/admin/messages`) even
+without email, **but the visitor sees an error message unless an email
+provider is configured**. Prefer SMTP? Skip this step and fill in the `SMTP_*`
+variables described in `.env.example` instead (a Gmail App Password works
+without owning a domain).
 
 1. Go to **https://resend.com** → Sign up.
 2. Go to **API Keys** in the left sidebar → **Create API Key**. Give it any name, full access.
@@ -95,8 +102,12 @@ skip this step** — you'd just check `/admin/messages` instead of your inbox.
    verify your domain (add the DNS records they give you) — takes a few
    minutes if you manage your own domain's DNS.
 
-If you want to skip this entirely for now, just leave `RESEND_API_KEY` blank
-in `.env` — the app handles that gracefully.
+Resend also needs `RESEND_FROM_EMAIL`, a sender address on a domain you have
+verified in Resend.
+
+To skip email entirely during local development, leave the email variables
+blank and set `EMAIL_PROVIDER="preview"`: the form then reports success
+without sending anything. `preview` is ignored in production.
 
 ---
 
@@ -111,6 +122,8 @@ Open `.env` in your editor and fill in every value. Here's exactly what goes whe
 ```bash
 # From Step 1
 DATABASE_URL="postgresql://...your-connection-string..."
+# Same value for local Postgres; for Neon/Supabase use the direct (unpooled) URL
+DIRECT_URL="postgresql://...your-direct-connection-string..."
 
 # Generate this yourself — run the command below and paste the output
 BETTER_AUTH_SECRET="paste-generated-value-here"
@@ -129,9 +142,11 @@ CLOUDINARY_CLOUD_NAME="your-cloud-name"
 CLOUDINARY_API_KEY="your-api-key"
 CLOUDINARY_API_SECRET="your-api-secret"
 
-# From Step 3 (optional — can leave blank)
+# From Step 3 (or use the SMTP_* variables instead)
 RESEND_API_KEY="re_your_key_here"
+RESEND_FROM_EMAIL="Parvex <enquiries@your-verified-domain.com>"
 CONTACT_FALLBACK_EMAIL="you@example.com"
+# Local testing without email: EMAIL_PROVIDER="preview"
 ```
 
 **Generate `BETTER_AUTH_SECRET`:**
@@ -172,8 +187,8 @@ You should see output like:
 Created initial SUPER_ADMIN: you@example.com
 Seeded Settings and AnalyticsConfig.
 Seeded default PageContent for Homepage/Work/Services/Contact.
-Migrating 1 service(s)...
-Migrating 1 project(s)...
+Migrating N service(s)...
+Migrating N project(s)...
 ```
 
 ---
@@ -206,7 +221,7 @@ Your `DATABASE_URL` is wrong, or your database provider requires `?sslmode=requi
 This means your network is blocking `binaries.prisma.sh`. Try a different network, or check any corporate firewall/proxy settings. This is unrelated to the app code — it's Prisma downloading its own engine.
 
 **Login page says "Incorrect email or password"**
-Check `.env` matches exactly what you typed at `npm run db:seed` time — if you change the password in `.env` *after* seeding, it won't retroactively update the already-created user. Either re-run seed against a fresh database, or add a new user via `/admin/users` once you're logged in with the original credentials.
+Check `.env` matches exactly what you typed at `npm run db:seed` time — if you change the password in `.env` *after* seeding, it won't retroactively update the already-created user. Run `npm run db:reset-admin-password` to apply the email/password currently in `.env` to that admin account (it also clears their sessions), or add a new user via `/admin/users` once you're logged in with the original credentials.
 
 **Uploaded images don't show up**
 Double check all three `CLOUDINARY_*` values — a typo in `CLOUDINARY_API_SECRET` fails uploads silently until you check server logs.
@@ -224,6 +239,11 @@ Check `/admin/messages` — the enquiry is always saved there regardless. If it'
 4. In your deploy command/build settings, make sure migrations run — either:
    - add `npx prisma migrate deploy &&` before your build command, or
    - run `npx prisma migrate deploy` manually once against your production `DATABASE_URL` from your own machine.
+
+   `migrate deploy` only applies files in `prisma/migrations/`, and none are
+   committed in this repository yet. Commit the folder created by
+   `npx prisma migrate dev --name init` in Step 5, or run `npx prisma db push`
+   against the production database instead.
 5. Run `npm run db:seed` once against production (with production `.env` values) to create your first Super Admin — or just create one manually since you can also do this from a local machine pointed at the same `DATABASE_URL`.
 
 That's it — the dashboard and public site are now live together.
