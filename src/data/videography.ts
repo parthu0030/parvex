@@ -8,9 +8,10 @@ import type { Video } from "@/types";
  * web-ready versions from /public/videos:
  *   - 720p H.264 originals: streams copied as-is (no re-encode), only
  *     remuxed with +faststart so playback starts before the download ends.
- *   - 4K HEVC originals: re-encoded once to 1080×1920 H.264 (CRF 21,
- *     ≤ 6 Mbps) — HEVC doesn't play in Chrome/Firefox, and the originals
- *     exceed GitHub's 100 MB file limit.
+ *   - 4K originals (HEVC or H.264): re-encoded once to 1080×1920 H.264
+ *     (CRF 21, ≤ 6 Mbps; audio copied where it is already AAC) — HEVC
+ *     doesn't play in Chrome/Firefox, and 4K originals exceed GitHub's
+ *     100 MB file limit.
  * Posters are single frames from each film; previews are 6-second silent
  * 540p loops used only on hover.
  *
@@ -123,6 +124,40 @@ export const VIDEOGRAPHY: Video[] = [
     height: 1280,
     duration: 42,
     source: "Video-38191.mp4",
+  },
+  {
+    id: "protein-punch-sandwich",
+    type: "video",
+    title: "Protein Punch Sandwich",
+    category: "Food",
+    description:
+      "A recipe film on a pale counter: grated fillings, carrot, capsicum and coriander tipped into a wooden bowl and mixed, spread thick on bread, then grill-pressed until striped and golden and served on a white plate.",
+    src: `${V}/protein-punch-sandwich.mp4`,
+    posterSrc: `${V}/posters/protein-punch-sandwich.jpg`,
+    previewSrc: `${V}/previews/protein-punch-sandwich.mp4`,
+    alt: "A golden, grill-striped sandwich on an open sandwich press",
+    aspect: "portrait",
+    width: 1080,
+    height: 1920,
+    duration: 50,
+    source: "7FADB691-282C-4E62-9AAB-8AD650535280.mov",
+  },
+  {
+    id: "kankotri-lekhan",
+    type: "video",
+    title: "Kankotri Lekhan",
+    category: "Event",
+    description:
+      "The writing of the first wedding invitation: a floor laid with rose petals and white blooms, cards and peacock-feather pens on flower-edged stools, family arriving, the couple writing side by side, and an embrace from an elder.",
+    src: `${V}/kankotri-lekhan.mp4`,
+    posterSrc: `${V}/posters/kankotri-lekhan.jpg`,
+    previewSrc: `${V}/previews/kankotri-lekhan.mp4`,
+    alt: "A hennaed hand writing a wedding invitation with a peacock-feather pen, on a stool edged with white flowers and rose petals",
+    aspect: "portrait",
+    width: 1080,
+    height: 1920,
+    duration: 54,
+    source: "CB37A941-9942-415D-B4CF-162E0A1F1E2D.mov",
   },
 ];
 
