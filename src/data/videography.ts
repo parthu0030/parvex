@@ -161,8 +161,26 @@ export const VIDEOGRAPHY: Video[] = [
   },
 ];
 
-/** Films given the large, featured treatment (in order). */
-export const FEATURED_VIDEO_IDS = ["navratri-nights", "ladakh"] as const;
+/** Featured projects — the large, alternating treatment, in this order. */
+export const FEATURED_VIDEO_IDS = ["navratri-nights", "ladakh", "kankotri-lekhan"] as const;
+
+/**
+ * The categorised collections that follow the featured projects, in page
+ * order. A film appears once: featured films are never repeated here, and
+ * any film not listed anywhere still shows, in a trailing "More films" group.
+ */
+export const VIDEO_COLLECTIONS: readonly { id: string; title: string; videoIds: readonly string[] }[] = [
+  {
+    id: "food-and-recipes",
+    title: "Food & Recipes",
+    videoIds: ["protein-punch-sandwich", "eggless-french-toast", "choco-chana-power-bites"],
+  },
+  {
+    id: "behind-the-scenes",
+    title: "Behind the Scenes",
+    videoIds: ["festive-fashion-behind-the-scenes", "cakebae-behind-the-scenes"],
+  },
+];
 
 /** The Videography Showcase case study is the home of the film portfolio. */
 export const VIDEOGRAPHY_SHOWCASE_SLUG = "videography-showcase";
