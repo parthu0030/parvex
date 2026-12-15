@@ -6,6 +6,12 @@
 .env
 .env.local
 .env.*.local
+.env.*
+!.env.example
+
+# Original, full-size video sources (see src/data/videography.ts) — far too
+# large for Git; only the web-ready copies in public/videos are committed.
+/Videos/
 
 # Next.js build output
 .next/
