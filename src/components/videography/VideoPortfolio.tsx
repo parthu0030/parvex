@@ -16,8 +16,10 @@ interface Collection {
   id: string;
   title: string;
   videos: Video[];
-  /** A catch-all group mixes categories, so its cards name theirs. */
+  /** A group that mixes categories, so its cards name theirs. */
   mixed?: boolean;
+  /** Heading flush right beside a two-column grid — the section's own look. */
+  mirror?: boolean;
 }
 
 const FEATURED_ID = "featured-projects";
@@ -29,9 +31,9 @@ const pad = (n: number) => String(n).padStart(2, "0");
 /**
  * VideoPortfolio — Parvex's film work, on the Videography Showcase page.
  *
- * Three tiers, in this order: featured projects in large alternating split
- * layouts, then the categorised collections (Food & Recipes, Behind the
- * Scenes) as rows of smaller 9:16 cards. Every film uses the same card,
+ * Two tiers, in this order: featured projects in large alternating split
+ * layouts, then the categorised collections (Other Videos, Food & Recipes,
+ * Behind the Scenes) as rows of smaller 9:16 cards. Every film uses the same card,
  * hover preview and player. Nothing autoplays with sound; posters load
  * lazily, hover previews load on first hover, and full films load only when
  * opened in the player.
@@ -61,6 +63,8 @@ export function VideoPortfolio() {
       id: c.id,
       title: c.title,
       videos: take(c.videoIds),
+      mixed: c.mixed,
+      mirror: c.mirror,
     }));
     // Never drop a film that hasn't been given a section yet.
     const unplaced = VIDEOGRAPHY.filter((v) => !placed.has(v.id));
@@ -181,12 +185,12 @@ export function VideoPortfolio() {
           </section>
         )}
 
-        {/* 2, 3 — Categorised collections: smaller cards, mirrored in turn */}
+        {/* 2–4 — Categorised collections: smaller cards; Behind the Scenes mirrored */}
         {collections.map((collection, i) => (
           <FilmCollection
             key={collection.id}
             collection={collection}
-            mirror={i % 2 === 1}
+            mirror={!!collection.mirror}
             numberOf={numberOf}
             onOpen={openFilm}
             className={featured.length > 0 || i > 0 ? "mt-20 md:mt-32" : undefined}
@@ -276,8 +280,9 @@ function FilmCollection({
   const headingRef = useReveal<HTMLElement>({ threshold: 0.2 });
   const gridRef = useRevealChildren<HTMLDivElement>(90, { threshold: 0.05 });
   const { id, title, videos, mixed } = collection;
-  // On phones (two columns) an odd last card is centred, not left beside a gap.
-  const centreLast = videos.length > 1 && videos.length % 2 === 1;
+  // On phones (two columns) an odd last card — or a lone one — is centred,
+  // not left beside a gap.
+  const centreLast = videos.length % 2 === 1;
 
   return (
     <section

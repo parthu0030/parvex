@@ -31,9 +31,9 @@ interface VideoFrameProps {
 /**
  * VideoFrame — clickable 9:16 poster for one film.
  *
- * Poster in monochrome at rest (Parvex's black-and-white system); on hover
- * (mouse/trackpad only, and never with reduced motion) a 6-second silent
- * preview loop fades in, in colour. The preview isn't requested until the
+ * Poster in the film's own colour, set in the site's black-and-white frame;
+ * on hover (mouse/trackpad only, and never with reduced motion) a 6-second
+ * silent preview loop fades in. The preview isn't requested until the
  * first hover, and only the hovered card plays. Click opens the full player.
  */
 export function VideoFrame({ video, onOpen, sizes, priority, className }: VideoFrameProps) {
@@ -103,7 +103,8 @@ export function VideoFrame({ video, onOpen, sizes, priority, className }: VideoF
           fill
           priority={priority}
           sizes={sizes}
-          className="object-cover grayscale contrast-[1.06] transition-[filter,transform] duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:grayscale-0 group-hover:contrast-100 group-focus-visible:grayscale-0 group-hover:scale-[1.02]"
+          // Posters show the films' own colour; hover only eases a slight zoom.
+          className="object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02]"
         />
       )}
 

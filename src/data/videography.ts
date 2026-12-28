@@ -8,10 +8,10 @@ import type { Video } from "@/types";
  * web-ready versions from /public/videos:
  *   - 720p H.264 originals: streams copied as-is (no re-encode), only
  *     remuxed with +faststart so playback starts before the download ends.
- *   - 4K originals (HEVC or H.264): re-encoded once to 1080×1920 H.264
- *     (CRF 21, ≤ 6 Mbps; audio copied where it is already AAC) — HEVC
- *     doesn't play in Chrome/Firefox, and 4K originals exceed GitHub's
- *     100 MB file limit.
+ *   - 4K originals (HEVC or H.264), or any original over GitHub's 100 MB
+ *     file limit: re-encoded once to 1080×1920 H.264 (CRF 21, ≤ 6 Mbps;
+ *     audio copied where it is already AAC) — HEVC doesn't play in
+ *     Chrome/Firefox.
  * Posters are single frames from each film; previews are 6-second silent
  * 540p loops used only on hover.
  *
@@ -159,17 +159,49 @@ export const VIDEOGRAPHY: Video[] = [
     duration: 54,
     source: "CB37A941-9942-415D-B4CF-162E0A1F1E2D.mov",
   },
+  {
+    id: "rj-kunal-udaipur-reel",
+    type: "video",
+    title: "RJ Kunal Udaipur Reel — BNI Event in Udaipur",
+    category: "Event",
+    description:
+      "A daytime gathering on a lawn below green hills: the host, mic in hand in an embroidered pale-blue blazer, works a crowd on white chairs beside purple drapes — a glass raised, a hug between guests, dancing in the aisle, and a singer taking the mic at the close.",
+    src: `${V}/rj-kunal-udaipur-reel.mp4`,
+    posterSrc: `${V}/posters/rj-kunal-udaipur-reel.jpg`,
+    previewSrc: `${V}/previews/rj-kunal-udaipur-reel.mp4`,
+    alt: "The host in sunglasses and an embroidered pale-blue blazer speaking into a microphone in front of purple drapes and white flowers",
+    aspect: "portrait",
+    width: 1080,
+    height: 1920,
+    duration: 68,
+    source: "RJ Kunal Udaipur Reel.mp4",
+  },
 ];
 
 /** Featured projects — the large, alternating treatment, in this order. */
-export const FEATURED_VIDEO_IDS = ["navratri-nights", "ladakh", "kankotri-lekhan"] as const;
+export const FEATURED_VIDEO_IDS = ["navratri-nights", "rj-kunal-udaipur-reel", "kankotri-lekhan"] as const;
 
 /**
  * The categorised collections that follow the featured projects, in page
  * order. A film appears once: featured films are never repeated here, and
  * any film not listed anywhere still shows, in a trailing "More films" group.
+ * `mirror` sets the heading flush right, beside a two-column card grid, so
+ * a collection reads as its own section while sharing the same card and
+ * player. `mixed` names each card's category, for groups of mixed films.
  */
-export const VIDEO_COLLECTIONS: readonly { id: string; title: string; videoIds: readonly string[] }[] = [
+export const VIDEO_COLLECTIONS: readonly {
+  id: string;
+  title: string;
+  videoIds: readonly string[];
+  mirror?: boolean;
+  mixed?: boolean;
+}[] = [
+  {
+    id: "other-videos",
+    title: "Other Videos",
+    videoIds: ["ladakh"],
+    mixed: true,
+  },
   {
     id: "food-and-recipes",
     title: "Food & Recipes",
@@ -179,6 +211,7 @@ export const VIDEO_COLLECTIONS: readonly { id: string; title: string; videoIds: 
     id: "behind-the-scenes",
     title: "Behind the Scenes",
     videoIds: ["festive-fashion-behind-the-scenes", "cakebae-behind-the-scenes"],
+    mirror: true,
   },
 ];
 
