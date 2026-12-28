@@ -17,6 +17,9 @@ import { useEffect, useRef } from "react";
  *   (role="dialog"); dark buttons, the nav pill, translucent overlays and
  *   photos inside light sections are read from what is painted under the
  *   pointer. Colours live in CSS variables and ease over 200ms.
+ * - Works under a browser's forced dark mode (Chrome's Auto Dark Mode):
+ *   the cursor opts out of being repainted and reads surfaces as the
+ *   browser actually paints them.
  */
 
 /** Ink of the cursor: "light" = white (for dark surfaces), "dark" = near-black. */
@@ -69,8 +72,47 @@ const channel = (c: number) => {
   const s = c / 255;
   return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
 };
-const luminance = ([r, g, b]: RGB) =>
+const luminance = ([r, g, b]: RGB | RGBA) =>
   0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+
+/*
+ * Forced dark — Chrome's "Auto Dark Mode for Web Contents" (and the same
+ * feature in other Chromium browsers) repaints light backgrounds dark at paint
+ * time. Computed styles still report the original colours, so without help
+ * the cursor would pick black ink over a white section that is actually
+ * painted near-black, and the browser would also darken the cursor's own
+ * white ink (the cursor opts out of that with `color-scheme: only light`).
+ *
+ * The mode can't be queried directly, but it also darkens the system colour
+ * Canvas for elements that haven't opted out — even when the OS is dark and
+ * forced dark is off, a `color-scheme: normal` element keeps a white Canvas.
+ */
+function detectForcedDark(): boolean {
+  const el = document.createElement("div");
+  el.style.cssText =
+    "position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;color-scheme:normal;background-color:Canvas";
+  document.body.appendChild(el);
+  const canvas = parseColour(getComputedStyle(el).backgroundColor);
+  el.remove();
+  return !!canvas && luminance(canvas) < 0.5;
+}
+
+// What forced dark paints for a background: colours brighter than 205 on
+// the 0–255 brightness scale (0.299R + 0.587G + 0.114B) have their lightness
+// inverted — white → rgb(18,18,18), #F5F5F5 → rgb(34,34,34), a 206 grey →
+// rgb(64,64,64); everything else, and photos, are left alone (measured in
+// Chrome 159). Returned as a neutral grey of that lightness, which is all
+// the tone choice needs; alpha is kept, as the browser keeps it.
+function forcedDarkPaint(c: RGBA): RGBA {
+  const [r, g, b, a] = c;
+  if (0.299 * r + 0.587 * g + 0.114 * b <= 205) return c;
+  const y = luminance(c);
+  const lightness = y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y;
+  const inverted = Math.max(6, 126 - 1.2 * lightness);
+  const y2 = ((inverted + 16) / 116) ** 3;
+  const v = 255 * (y2 <= 0.0031308 ? 12.92 * y2 : 1.055 * y2 ** (1 / 2.4) - 0.055);
+  return [v, v, v, a];
+}
 
 // Average colour of the patch of an <img> under the ring, honouring
 // object-fit / object-position. Null when it can't be read (not loaded,
@@ -128,10 +170,12 @@ function sampleImage(img: HTMLImageElement, x: number, y: number): RGB | null {
 
 // The colour actually painted under (x, y): walk the hit-test stack from the
 // top, composite translucent layers, stop at the first opaque surface, a dark
-// theme marker or a readable photo.
-function surfaceAt(x: number, y: number): RGB {
+// theme marker or a readable photo. Under forced dark, background colours are
+// taken as the browser repaints them.
+function surfaceAt(x: number, y: number, forcedDark: boolean): RGB {
   const layers: RGBA[] = [];
   let base: RGB | null = null;
+  const paint = (c: RGBA) => (forcedDark ? forcedDarkPaint(c) : c);
 
   // Fixed chrome that ignores pointer events (the header's frosted bar) still
   // paints over the page, so it never shows up in elementsFromPoint. Its tint
@@ -142,7 +186,7 @@ function surfaceAt(x: number, y: number): RGB {
     const r = el.getBoundingClientRect();
     if (x < r.left || x > r.right || y < r.top || y > r.bottom) return;
     const tint = parseColour(getComputedStyle(el).backgroundColor);
-    if (tint) overlays.push({ el, tint });
+    if (tint) overlays.push({ el, tint: paint(tint) });
   });
 
   for (const el of document.elementsFromPoint(x, y)) {
@@ -167,8 +211,9 @@ function surfaceAt(x: number, y: number): RGB {
       }
       continue;
     }
-    const c = parseColour(style.backgroundColor);
-    if (!c) continue;
+    const parsed = parseColour(style.backgroundColor);
+    if (!parsed) continue;
+    const c = paint(parsed);
     const alpha = c[3] * opacity;
     if (alpha >= 0.99) {
       base = [c[0], c[1], c[2]];
@@ -177,7 +222,8 @@ function surfaceAt(x: number, y: number): RGB {
     if (alpha > 0.02) layers.push([c[0], c[1], c[2], alpha]);
   }
 
-  const out: RGB = [...(base ?? PAGE)];
+  const page = paint([...PAGE, 1]);
+  const out: RGB = base ? [...base] : [page[0], page[1], page[2]];
   for (let i = layers.length - 1; i >= 0; i--) {
     const [r, g, b, a] = layers[i];
     out[0] = r * a + out[0] * (1 - a);
@@ -223,6 +269,7 @@ export function CustomCursor() {
     // caught), and every 200ms otherwise (dialogs opening, photos under a
     // moving pointer).
     let tone: Tone = "dark";
+    let forcedDark = detectForcedDark();
     let toneDirty = false;
     let boostUntil = 0;
     let lastToneCheck = 0;
@@ -231,7 +278,7 @@ export function CustomCursor() {
     const updateTone = () => {
       const { x, y } = posRef.current;
       if (x < 0 || y < 0) return;
-      const l = luminance(surfaceAt(x, y));
+      const l = luminance(surfaceAt(x, y, forcedDark));
       const next: Tone =
         tone === "light" ? (l > TO_DARK_ABOVE ? "dark" : "light") : l < TO_LIGHT_BELOW ? "light" : "dark";
       if (next !== tone || ring.dataset.tone !== next) {
@@ -308,6 +355,13 @@ export function CustomCursor() {
       toneDirty = true;
     };
 
+    // Chromium may switch forced dark with the browser's own light/dark theme.
+    const schemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const onSchemeChange = () => {
+      forcedDark = detectForcedDark();
+      toneDirty = true;
+    };
+
     const onMouseLeave = () => {
       inside = false;
       dot.style.opacity = "0";
@@ -324,6 +378,7 @@ export function CustomCursor() {
     document.addEventListener("mousemove", onMouseMove, { passive: true });
     document.addEventListener("mouseover", onMouseOver, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
+    schemeQuery.addEventListener("change", onSchemeChange);
     document.documentElement.addEventListener("mouseleave", onMouseLeave);
     document.documentElement.addEventListener("mouseenter", onMouseEnter);
 
@@ -331,6 +386,7 @@ export function CustomCursor() {
       document.removeEventListener("mousemove", onMouseMove);
       document.removeEventListener("mouseover", onMouseOver);
       window.removeEventListener("scroll", onScroll);
+      schemeQuery.removeEventListener("change", onSchemeChange);
       document.documentElement.removeEventListener("mouseleave", onMouseLeave);
       document.documentElement.removeEventListener("mouseenter", onMouseEnter);
       cancelAnimationFrame(rafRef.current);
@@ -413,6 +469,9 @@ export function CustomCursor() {
         .cursor-ring {
           --cursor-ink: #0a0a0a;
           --cursor-paper: #ffffff;
+          /* Keep a browser's forced dark mode from repainting the ink —
+             the tone logic already accounts for it. */
+          color-scheme: only light;
         }
         .cursor-dot[data-tone="light"],
         .cursor-ring[data-tone="light"] {
