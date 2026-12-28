@@ -49,8 +49,11 @@ export function Navbar() {
 
   return (
     <>
-      {/* TOP HEADER — brand + persistent project CTA */}
+      {/* TOP HEADER — brand + persistent project CTA. data-cursor-overlay:
+          the frosted bar ignores pointer events, so CustomCursor reads its
+          tint explicitly when picking a white or black cursor. */}
       <header
+        data-cursor-overlay
         className={cn(
           "fixed top-0 left-0 right-0 z-40 px-5 py-4 md:px-8 md:py-5 flex items-center justify-between pointer-events-none transition-[background-color,border-color,color] duration-500",
           onDark ? "text-white" : "text-[#0A0A0A]",
