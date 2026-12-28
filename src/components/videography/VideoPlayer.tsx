@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import type { Video } from "@/types";
 import { formatDuration } from "@/data/videography";
+import { VideoCredits } from "@/components/videography/VideoCard";
 
 interface VideoPlayerProps {
   videos: Video[];
@@ -134,6 +135,14 @@ export function VideoPlayer({ videos, index, onIndexChange, onClose }: VideoPlay
             <span className="tabular-nums">{formatDuration(current.duration)}</span>
           </p>
           <h2 className="text-[18px] lg:landscape:text-[30px] font-semibold tracking-[-0.03em] leading-[1.1]">{current.title}</h2>
+          {/* Event line and credits sit beside the film; a portrait phone
+              keeps just the title under it, as for every film. */}
+          {current.subtitle && (
+            <p className="hidden landscape:block text-[14px] lg:landscape:text-[16px] text-white/55 tracking-[-0.01em] leading-[1.4]">
+              {current.subtitle}
+            </p>
+          )}
+          <VideoCredits video={current} className="hidden landscape:flex md:text-[13px] lg:landscape:text-[14px]" />
           <p className="hidden lg:landscape:block text-[15px] text-white/60 leading-[1.75]">{current.description}</p>
           <span className="sr-only">
             Film {index + 1} of {count}

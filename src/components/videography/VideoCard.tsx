@@ -140,6 +140,25 @@ export function VideoFrame({ video, onOpen, sizes, priority, className }: VideoF
   );
 }
 
+/**
+ * Production credits as quiet film-credit lines ("Edited by Parth Panchal"):
+ * the role in muted grey, the name a step brighter, both well below the
+ * title. Renders nothing for films without credits.
+ */
+export function VideoCredits({ video, className }: { video: Video; className?: string }) {
+  if (!video.credits?.length) return null;
+  return (
+    <dl className={cn("flex flex-col gap-1 text-[13px] md:text-[14px] leading-[1.5] text-white/40", className)}>
+      {video.credits.map((c) => (
+        <div key={c.role} className="flex flex-wrap gap-x-1.5">
+          <dt>{c.role}</dt>
+          <dd className="text-white/65">{c.name}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 /** Small uppercase meta line: category · duration. */
 export function VideoMeta({ video, className }: { video: Video; className?: string }) {
   return (

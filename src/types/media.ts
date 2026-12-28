@@ -29,6 +29,10 @@ export interface Video extends MediaItem {
   posterSrc?: string;
   /** Display title (taken from the film's own on-screen title where it has one). */
   title?: string;
+  /** Quiet second line under the title, e.g. the event and place. */
+  subtitle?: string;
+  /** Production credits, shown as film-credit lines ("Edited by …"). Only where known. */
+  credits?: { role: string; name: string }[];
   /** Short description of what is actually visible in the film. */
   description?: string;
   /** Short, silent, low-bitrate loop played on hover (desktop only). */

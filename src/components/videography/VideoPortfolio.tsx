@@ -5,7 +5,7 @@ import { Container } from "@/components/ui/Container";
 import { InstagramLink } from "@/components/ui/InstagramLink";
 import { FEATURED_VIDEO_IDS, VIDEOGRAPHY, VIDEO_COLLECTIONS, formatDuration } from "@/data/videography";
 import { useReveal, useRevealChildren } from "@/hooks/useReveal";
-import { VideoFrame, VideoMeta } from "@/components/videography/VideoCard";
+import { VideoCredits, VideoFrame, VideoMeta } from "@/components/videography/VideoCard";
 import { VideoPlayer } from "@/components/videography/VideoPlayer";
 import { cn } from "@/lib/utils";
 import type { Video } from "@/types";
@@ -234,13 +234,20 @@ function FeaturedFilm({
       <div className={cn("lg:col-span-7 flex flex-col gap-6 w-full max-w-[460px] mx-auto lg:max-w-none lg:mx-0", flip && "lg:pl-8")}>
         <span className="text-[13px] text-white/35 tabular-nums">{pad(index + 1)} — Featured</span>
         <VideoMeta video={video} />
-        <h4
-          id={`${video.id}-title`}
-          className="font-semibold tracking-[-0.04em] leading-[1.0]"
-          style={{ fontSize: "clamp(34px, 5vw, 72px)" }}
-        >
-          {video.title}
-        </h4>
+        {/* Title block — title, then the quieter event line and credits. */}
+        <div className="flex flex-col gap-3">
+          <h4
+            id={`${video.id}-title`}
+            className="font-semibold tracking-[-0.04em] leading-[1.0]"
+            style={{ fontSize: "clamp(34px, 5vw, 72px)" }}
+          >
+            {video.title}
+          </h4>
+          {video.subtitle && (
+            <p className="text-[16px] md:text-[18px] text-white/55 tracking-[-0.01em] leading-[1.4]">{video.subtitle}</p>
+          )}
+          <VideoCredits video={video} className="mt-1" />
+        </div>
         <p className="text-[16px] md:text-[18px] text-white/60 leading-[1.75] max-w-[520px]">{video.description}</p>
         <button
           type="button"

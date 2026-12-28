@@ -162,7 +162,12 @@ export const VIDEOGRAPHY: Video[] = [
   {
     id: "rj-kunal-udaipur-reel",
     type: "video",
-    title: "RJ Kunal Udaipur Reel — BNI Event in Udaipur",
+    title: "Rj Kunal Udaipur Reel",
+    subtitle: "BNI Event | Udaipur",
+    credits: [
+      { role: "Edited by", name: "Parth Panchal" },
+      { role: "Filmed by", name: "Bioscope" },
+    ],
     category: "Event",
     description:
       "A daytime gathering on a lawn below green hills: the host, mic in hand in an embroidered pale-blue blazer, works a crowd on white chairs beside purple drapes — a glass raised, a hug between guests, dancing in the aisle, and a singer taking the mic at the close.",
@@ -173,7 +178,7 @@ export const VIDEOGRAPHY: Video[] = [
     aspect: "portrait",
     width: 1080,
     height: 1920,
-    duration: 68,
+    duration: 69,
     source: "RJ Kunal Udaipur Reel.mp4",
   },
 ];
