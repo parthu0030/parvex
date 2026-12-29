@@ -2,10 +2,34 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { getImageProps } from "next/image";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import type { Video } from "@/types";
 import { formatDuration } from "@/data/videography";
 import { VideoCredits } from "@/components/videography/VideoCard";
+
+/**
+ * Poster for the player: the copy the film's card has already downloaded
+ * (so it shows at once), else an optimised 1080-wide version — never the
+ * full-size original.
+ */
+function posterFor(film: Video): string | undefined {
+  for (const img of document.querySelectorAll<HTMLImageElement>(`img[data-poster-id="${CSS.escape(film.id)}"]`)) {
+    if (img.complete && img.naturalWidth > 0 && img.currentSrc) return img.currentSrc;
+  }
+  if (!film.posterSrc) return undefined;
+  return getImageProps({ src: film.posterSrc, alt: "", width: 1080, height: 1920 }).props.src;
+}
+
+/**
+ * Files to try, smallest first: the newer-codec encodes this browser says it
+ * can play, then the H.264 original — the order the browser itself would
+ * use between <source> elements.
+ */
+function candidates(v: HTMLVideoElement, film: Video): string[] {
+  const newer = (film.sources ?? []).filter((s) => v.canPlayType(s.type) !== "").map((s) => s.src);
+  return [...newer, film.src];
+}
 
 interface VideoPlayerProps {
   videos: Video[];
@@ -58,14 +82,35 @@ export function VideoPlayer({ videos, index, onIndexChange, onClose }: VideoPlay
   }, []);
 
   // Start the selected film (the click that opened the viewer counts as the
-  // user gesture, so playback with sound is allowed).
+  // user gesture, so playback with sound is allowed). The file is chosen and
+  // attached here rather than rendered, so it can be detached again: leaving
+  // a film (next/previous or closing) stops its download and frees the
+  // decoder at once instead of whenever the element is garbage-collected.
   useEffect(() => {
     const v = videoRef.current;
-    if (!v) return;
-    v.currentTime = 0;
-    const p = v.play();
-    if (p) p.catch(() => {/* autoplay refused — native controls remain */});
-  }, [index]);
+    const film = videos[index];
+    if (!v || !film) return;
+    const files = candidates(v, film);
+    let tried = 0;
+    const start = () => {
+      v.src = files[tried];
+      const p = v.play();
+      if (p) p.catch(() => {/* autoplay refused — native controls remain */});
+    };
+    // A file that fails to load or decode falls back to the next one, as
+    // <source> elements would.
+    const onError = () => {
+      if (++tried < files.length) start();
+    };
+    v.addEventListener("error", onError);
+    start();
+    return () => {
+      v.removeEventListener("error", onError);
+      v.pause();
+      v.removeAttribute("src");
+      v.load();
+    };
+  }, [index, videos]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -115,8 +160,7 @@ export function VideoPlayer({ videos, index, onIndexChange, onClose }: VideoPlay
           <video
             key={current.id}
             ref={videoRef}
-            src={current.src}
-            poster={current.posterSrc}
+            poster={posterFor(current)}
             controls
             playsInline
             preload="metadata"

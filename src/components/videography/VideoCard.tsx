@@ -6,6 +6,7 @@ import { Play } from "lucide-react";
 import type { Video } from "@/types";
 import { formatDuration } from "@/data/videography";
 import { cn } from "@/lib/utils";
+import { placeholder } from "@/data/placeholders";
 
 /** The one preview allowed to play at a time, shared across all cards. */
 let activePreview: HTMLVideoElement | null = null;
@@ -95,6 +96,8 @@ export function VideoFrame({ video, onOpen, sizes, priority, className }: VideoF
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0A0A]",
         className
       )}
+      // The poster's own colours stand in until it has downloaded.
+      style={{ backgroundImage: placeholder(video.posterSrc) }}
     >
       {video.posterSrc && (
         <Image
@@ -103,6 +106,8 @@ export function VideoFrame({ video, onOpen, sizes, priority, className }: VideoF
           fill
           priority={priority}
           sizes={sizes}
+          // Lets the player show this already-downloaded poster at once.
+          data-poster-id={video.id}
           // Posters show the films' own colour; hover only eases a slight zoom.
           className="object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02]"
         />

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { COMPANY, CONTACT_LINKS } from "@/data/company";
-import { INQUIRY_OPTIONS } from "@/lib/validations/contact";
+import { INQUIRY_OPTIONS } from "@/lib/inquiry";
 import { useReveal } from "@/hooks/useReveal";
 
 /**
@@ -60,8 +60,11 @@ export function CTASection({
               <ul className="flex flex-wrap gap-2" aria-label="Start an enquiry about a specific service">
                 {INQUIRY_OPTIONS.filter((o) => o.value !== "something-else").map((o) => (
                   <li key={o.value}>
+                    {/* All chips open the same page, which the Contact link
+                        already prefetches — no request per chip. */}
                     <Link
                       href={`/contact?service=${o.value}`}
+                      prefetch={false}
                       className="inline-flex text-[13px] text-white/75 border border-white/15 rounded-full px-4 py-2 hover:bg-white hover:text-[#0A0A0A] hover:border-white transition-colors duration-300"
                     >
                       {o.label}

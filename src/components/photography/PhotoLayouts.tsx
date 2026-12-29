@@ -3,6 +3,7 @@
 import Image from "next/image";
 import type { Photo } from "@/types";
 import { cn } from "@/lib/utils";
+import { placeholder } from "@/data/placeholders";
 
 const ratio = (p: Photo) => (p.width && p.height ? p.width / p.height : p.aspect === "portrait" ? 3 / 4 : 4 / 3);
 
@@ -69,13 +70,16 @@ export function Frame({ photo, number, onOpen, sizes, className, style, frameRat
           "group relative block w-full overflow-hidden rounded-[6px] bg-white/[0.04] cursor-zoom-in text-left",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0A0A]"
         )}
-        style={{ aspectRatio: String(frameRatio ?? ratio(photo)) }}
+        // The photo's own colours stand in until it has downloaded.
+        style={{ aspectRatio: String(frameRatio ?? ratio(photo)), backgroundImage: placeholder(photo.src) }}
       >
         <Image
           src={photo.src}
           alt={photo.alt}
           fill
           sizes={sizes}
+          // Lets the viewer show this already-downloaded copy at once.
+          data-photo-id={photo.id}
           className={cn(
             "object-cover transition-[transform,filter] duration-[1400ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]",
             photo.mono && "img-mono"

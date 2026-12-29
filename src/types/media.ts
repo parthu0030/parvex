@@ -37,6 +37,12 @@ export interface Video extends MediaItem {
   description?: string;
   /** Short, silent, low-bitrate loop played on hover (desktop only). */
   previewSrc?: string;
+  /**
+   * Smaller encodes of the same film in newer codecs (AV1, HEVC), best
+   * first. The browser plays the first one it supports; `src` (H.264) is
+   * the fallback for everything else.
+   */
+  sources?: { src: string; type: string }[];
   /** Running time in seconds. */
   duration?: number;
   /** Pixel dimensions of the served file. */

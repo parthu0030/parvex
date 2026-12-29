@@ -128,7 +128,8 @@
 
    Philosophy:
    - All animations use transform + opacity only (GPU composited)
-   - data-reveal: element waits for IntersectionObserver to add data-revealed
+   - data-reveal: visible in the server HTML; off-screen ones wait for
+     IntersectionObserver to add data-revealed (see the reveal system)
    - data-hero: element waits for useHeroAnimation to add data-hero-ready
    - Variants via data-reveal-type="slide-up|slide-left|fade|scale|clip"
    - No layout-triggering properties (no width/height/margin animation)
@@ -208,87 +209,59 @@
   transform: none;
 }
 
-/* --- Scroll reveal system ---------------------------------- */
+/* --- Scroll reveal system ----------------------------------
 
-/* Base state — hidden before reveal */
-[data-reveal] {
+   [data-reveal] elements, and [data-reveal-child] elements inside a
+   useRevealChildren container, fade in as they come into view.
+
+   Nothing on screen waits for JavaScript. In the server HTML every reveal
+   element is visible; what is on screen when a visit lands comes in with
+   the page's own entrance (.page-enter). The reveal hooks
+   (hooks/useReveal.ts) then arm (data-reveal-armed) whatever is still off
+   screen: armed elements are hidden until they scroll into view, when
+   data-revealed fades them in. After a client-side navigation the hooks
+   arm everything before the first paint, so later pages reveal on scroll
+   as they always have.
+
+   On-screen elements get no entrance of their own at landing: Chrome
+   times the Largest Contentful Paint of an animated element to the end of
+   its animation, so a 900ms entrance on a heading would report the page
+   as that much slower to load. */
+
+/* Where each variant starts from */
+[data-reveal] { --reveal-from: translateY(24px); }
+[data-reveal-child] { --reveal-from: translateY(20px); }
+[data-reveal][data-reveal-type="fade"],
+[data-reveal-child][data-reveal-type="fade"] { --reveal-from: none; }
+[data-reveal][data-reveal-type="slide-left"] { --reveal-from: translateX(-20px); }
+[data-reveal-child][data-reveal-type="slide-left"] { --reveal-from: translateX(-16px); }
+[data-reveal][data-reveal-type="slide-right"] { --reveal-from: translateX(20px); }
+[data-reveal][data-reveal-type="scale"] { --reveal-from: scale(0.96); }
+[data-reveal][data-reveal-type="clip"] { --reveal-from: scale(1.02); }
+
+/* Armed: hidden until it scrolls into view. A layer is prepared only
+   while an element waits (keeping one afterwards would hold dozens of GPU
+   layers on long pages). */
+[data-reveal][data-reveal-armed]:not([data-revealed]),
+[data-reveal-child][data-reveal-armed]:not([data-revealed]) {
+  opacity: 0;
+  transform: var(--reveal-from);
   will-change: opacity, transform;
 }
 
-/* Default: fade up */
-[data-reveal]:not([data-reveal-type]) {
-  opacity: 0;
-  transform: translateY(24px);
-  transition:
-    opacity var(--duration-slower) var(--ease-out-expo),
-    transform var(--duration-slower) var(--ease-out-expo);
-}
-
-/* Variant: fade only */
-[data-reveal][data-reveal-type="fade"] {
-  opacity: 0;
-  transition: opacity var(--duration-slower) var(--ease-out-expo);
-}
-
-/* Variant: slide left */
-[data-reveal][data-reveal-type="slide-left"] {
-  opacity: 0;
-  transform: translateX(-20px);
-  transition:
-    opacity var(--duration-slower) var(--ease-out-expo),
-    transform var(--duration-slower) var(--ease-out-expo);
-}
-
-/* Variant: slide right */
-[data-reveal][data-reveal-type="slide-right"] {
-  opacity: 0;
-  transform: translateX(20px);
-  transition:
-    opacity var(--duration-slower) var(--ease-out-expo),
-    transform var(--duration-slower) var(--ease-out-expo);
-}
-
-/* Variant: scale */
-[data-reveal][data-reveal-type="scale"] {
-  opacity: 0;
-  transform: scale(0.96);
-  transition:
-    opacity var(--duration-slower) var(--ease-out-expo),
-    transform var(--duration-slower) var(--ease-out-expo);
-}
-
-/* Variant: clip (image reveal from bottom edge) */
-[data-reveal][data-reveal-type="clip"] {
-  opacity: 0;
-  transform: scale(1.02);
-  transition:
-    opacity var(--duration-slower) var(--ease-out-quart),
-    transform var(--duration-slower) var(--ease-out-quart);
-}
-
-/* Child stagger items — same states as default */
-[data-reveal-child] {
-  opacity: 0;
-  transform: translateY(20px);
-  transition:
-    opacity var(--duration-slower) var(--ease-out-expo),
-    transform var(--duration-slower) var(--ease-out-expo);
-  will-change: opacity, transform;
-}
-
-[data-reveal-child][data-reveal-type="fade"] {
-  transform: none;
-}
-
-[data-reveal-child][data-reveal-type="slide-left"] {
-  transform: translateX(-16px);
-}
-
-/* Revealed state — all variants */
+/* Revealed. The transition lives on this state only, so arming hides an
+   off-screen element at once instead of fading it out. */
 [data-reveal][data-revealed="true"],
 [data-reveal-child][data-revealed="true"] {
   opacity: 1;
   transform: none;
+  transition:
+    opacity var(--duration-slower) var(--ease-out-expo),
+    transform var(--duration-slower) var(--ease-out-expo);
+}
+
+[data-reveal][data-reveal-type="clip"][data-revealed="true"] {
+  transition-timing-function: var(--ease-out-quart);
 }
 
 /* --- Micro-interaction: Button hover ----------------------- */
@@ -400,18 +373,9 @@
 
 /* --- Footer subtle reveal ---------------------------------- */
 
-[data-footer-col] {
-  opacity: 0;
-  transform: translateY(16px);
-  transition:
-    opacity var(--duration-slower) var(--ease-out-expo),
-    transform var(--duration-slower) var(--ease-out-expo);
-}
-
-[data-footer-col][data-revealed="true"] {
-  opacity: 1;
-  transform: none;
-}
+/* Footer columns are reveal children (see the scroll reveal system) that
+   travel a little less. */
+[data-footer-col] { --reveal-from: translateY(16px); }
 
 /* --- Media grid hover border pulse ------------------------- */
 
@@ -482,6 +446,26 @@
 @media (prefers-reduced-motion: reduce) {
   .service-preview {
     transition: none;
+  }
+}
+
+/* First page of a visit: the same entrance PageTransition gives later
+   pages, run from the first paint (see PageTransition.tsx). "backwards"
+   leaves no transform behind once it ends. */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+
+.page-enter {
+  animation: page-enter 500ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter {
+    animation: none;
   }
 }
 

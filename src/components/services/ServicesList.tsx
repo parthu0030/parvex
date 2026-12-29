@@ -142,8 +142,10 @@ function ServiceGroup({ items, startIndex }: { items: ServiceListItemView[]; sta
               </dl>
 
               <div className="flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-8 pt-2">
+                {/* Same page for every service, prefetched by the Contact link. */}
                 <Link
                   href={`/contact?service=${service.slug}`}
+                  prefetch={false}
                   className="group inline-flex w-fit flex-shrink-0 whitespace-nowrap items-center gap-2 rounded-full bg-[#0A0A0A] text-white px-6 py-3 text-[14px] font-medium hover:bg-[#262626] transition-colors duration-300"
                 >
                   Enquire about {shortName(service.title)}

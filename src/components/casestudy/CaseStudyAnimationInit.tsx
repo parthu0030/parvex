@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { useHeroAnimation } from "@/hooks/useHeroAnimation";
-import { useReveal } from "@/hooks/useReveal";
+import { usePathname } from "next/navigation";
+import { armReveal, onLandingPage } from "@/hooks/useReveal";
 
 /**
  * CaseStudyAnimationInit — lightweight client boundary that boots
@@ -12,30 +13,32 @@ import { useReveal } from "@/hooks/useReveal";
  */
 export function CaseStudyAnimationInit() {
   useHeroAnimation();
+  const pathname = usePathname();
 
-  // Activate all [data-reveal] elements on this page via a shared observer
-  const ref = useReveal<HTMLDivElement>({ threshold: 0.01 });
-  void ref; // ref is not attached to a DOM node — we only need the side effect
-
-  useEffect(() => {
-    // Re-scan for any data-reveal elements added after initial mount
-    // (e.g. if Next.js hydrates them after the first paint)
+  // Activate all [data-reveal] elements on this page via a shared observer.
+  // What is on screen when the visit lands has been visible since the
+  // first paint; everything else is armed until it scrolls into view
+  // (see hooks/useReveal.ts).
+  useLayoutEffect(() => {
+    const landing = onLandingPage(pathname);
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             (entry.target as HTMLElement).setAttribute("data-revealed", "true");
+            observer.unobserve(entry.target);
           }
         });
       },
       { threshold: 0.06, rootMargin: "0px 0px -40px 0px" }
     );
 
-    const elements = document.querySelectorAll("[data-reveal]");
-    elements.forEach((el) => observer.observe(el));
+    document.querySelectorAll<HTMLElement>("[data-reveal]").forEach((el) => {
+      if (armReveal(el, landing)) observer.observe(el);
+    });
 
     return () => observer.disconnect();
-  }, []);
+  }, [pathname]);
 
   return null;
 }

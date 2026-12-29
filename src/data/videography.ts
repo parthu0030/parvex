@@ -12,6 +12,13 @@ import type { Video } from "@/types";
  *     file limit: re-encoded once to 1080×1920 H.264 (CRF 21, ≤ 6 Mbps;
  *     audio copied where it is already AAC) — HEVC doesn't play in
  *     Chrome/Firefox.
+ *   - Those 1080p films also come in smaller encodes made from the same
+ *     originals (1080×1920, 30 fps, same audio): HEVC (x265) and AV1
+ *     (SVT-AV1), capped at 4.5 Mbps, quality setting chosen per film so the
+ *     measured picture quality (VMAF against the original) is at least that
+ *     of the H.264 file. A film only lists an encode that passed that check.
+ *     The player picks the first one the browser can play; H.264 remains
+ *     the fallback.
  * Posters are single frames from each film; previews are 6-second silent
  * 540p loops used only on hover.
  *
@@ -19,6 +26,13 @@ import type { Video } from "@/types";
  * stick to what is visible in the footage — no invented places or clients.
  */
 const V = "/videos";
+
+// HEVC first: decoded in hardware on Apple devices and most Android and
+// Windows machines. AV1 next (Firefox, and Chrome without HEVC support).
+const HEVC = 'video/mp4; codecs="hvc1.1.6.L120.90, mp4a.40.2"';
+const AV1 = 'video/mp4; codecs="av01.0.08M.10, mp4a.40.2"';
+const smallerEncodes = (id: string, codecs: ("hevc" | "av1")[] = ["hevc", "av1"]) =>
+  codecs.map((c) => ({ src: `${V}/${id}.${c}.mp4`, type: c === "hevc" ? HEVC : AV1 }));
 
 export const VIDEO_CATEGORIES = ["Event", "Travel", "Behind the Scenes", "Food"] as const;
 
@@ -31,6 +45,7 @@ export const VIDEOGRAPHY: Video[] = [
     description:
       "An open-air evening for Navratri 2026 — musicians seated cross-legged on a low platform, a crowd packed in close, and a host moving through it, holding out a phone to collect reactions.",
     src: `${V}/navratri-nights.mp4`,
+    sources: smallerEncodes("navratri-nights"),
     posterSrc: `${V}/posters/navratri-nights.jpg`,
     previewSrc: `${V}/previews/navratri-nights.mp4`,
     alt: "Musicians performing seated on a raised platform at a night-time outdoor gathering, surrounded by an audience",
@@ -99,6 +114,7 @@ export const VIDEOGRAPHY: Video[] = [
     description:
       "A recipe film in soft daylight: batter whisked in a wooden bowl, butter on the pan, the flip, then maple, raspberries and a final dusting of powdered sugar.",
     src: `${V}/eggless-french-toast.mp4`,
+    sources: smallerEncodes("eggless-french-toast"),
     posterSrc: `${V}/posters/eggless-french-toast.jpg`,
     previewSrc: `${V}/previews/eggless-french-toast.mp4`,
     alt: "A stack of golden French toast glazed with maple on a white plate",
@@ -133,6 +149,7 @@ export const VIDEOGRAPHY: Video[] = [
     description:
       "A recipe film on a pale counter: grated fillings, carrot, capsicum and coriander tipped into a wooden bowl and mixed, spread thick on bread, then grill-pressed until striped and golden and served on a white plate.",
     src: `${V}/protein-punch-sandwich.mp4`,
+    sources: smallerEncodes("protein-punch-sandwich"),
     posterSrc: `${V}/posters/protein-punch-sandwich.jpg`,
     previewSrc: `${V}/previews/protein-punch-sandwich.mp4`,
     alt: "A golden, grill-striped sandwich on an open sandwich press",
@@ -150,6 +167,8 @@ export const VIDEOGRAPHY: Video[] = [
     description:
       "The writing of the first wedding invitation: a floor laid with rose petals and white blooms, cards and peacock-feather pens on flower-edged stools, family arriving, the couple writing side by side, and an embrace from an elder.",
     src: `${V}/kankotri-lekhan.mp4`,
+    // No AV1: it fell short of the H.264 file in one fast transition.
+    sources: smallerEncodes("kankotri-lekhan", ["hevc"]),
     posterSrc: `${V}/posters/kankotri-lekhan.jpg`,
     previewSrc: `${V}/previews/kankotri-lekhan.mp4`,
     alt: "A hennaed hand writing a wedding invitation with a peacock-feather pen, on a stool edged with white flowers and rose petals",
@@ -172,6 +191,7 @@ export const VIDEOGRAPHY: Video[] = [
     description:
       "A daytime gathering on a lawn below green hills: the host, mic in hand in an embroidered pale-blue blazer, works a crowd on white chairs beside purple drapes — a glass raised, a hug between guests, dancing in the aisle, and a singer taking the mic at the close.",
     src: `${V}/rj-kunal-udaipur-reel.mp4`,
+    sources: smallerEncodes("rj-kunal-udaipur-reel"),
     posterSrc: `${V}/posters/rj-kunal-udaipur-reel.jpg`,
     previewSrc: `${V}/previews/rj-kunal-udaipur-reel.mp4`,
     alt: "The host in sunglasses and an embroidered pale-blue blazer speaking into a microphone in front of purple drapes and white flowers",

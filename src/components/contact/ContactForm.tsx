@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, Loader2, ArrowRight, ArrowLeft } from "lucide-react";
@@ -15,6 +15,7 @@ import {
   PROJECT_TYPES,
   BUDGET_RANGES,
   ESTIMATED_TIMELINES,
+  resolveInquiryLabel,
   type ContactFormData,
 } from "@/lib/validations/contact";
 
@@ -59,7 +60,17 @@ function newSubmissionId(): string {
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 }
 
-export function ContactForm({ initialProjectType }: { initialProjectType?: string } = {}) {
+const EMPTY_FORM: ContactFormData = {
+  name: "",
+  email: "",
+  company: "",
+  projectType: "",
+  timeline: "",
+  message: "",
+  company_website: "",
+};
+
+export function ContactForm() {
   const revealRef = useReveal<HTMLDivElement>({ threshold: 0.08 });
   const [isPending, startTransition] = useTransition();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -85,16 +96,16 @@ export function ContactForm({ initialProjectType }: { initialProjectType?: strin
     formState: { errors },
   } = useForm<ContactFormData>({
     resolver: zodResolver(contactFormSchema),
-    defaultValues: {
-      name: "",
-      email: "",
-      company: "",
-      projectType: initialProjectType ?? "",
-      timeline: "",
-      message: "",
-      company_website: "",
-    },
+    defaultValues: EMPTY_FORM,
   });
+
+  // "/contact?service=website" (homepage chips, service pages) pre-selects
+  // that project type — and keeps it after a reset. Read in the browser so
+  // the page itself can stay static.
+  useEffect(() => {
+    const label = resolveInquiryLabel(new URLSearchParams(window.location.search).get("service"));
+    if (label) reset({ ...EMPTY_FORM, projectType: label });
+  }, [reset]);
 
   const projectType = watch("projectType");
   const budget = watch("budget");

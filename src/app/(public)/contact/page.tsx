@@ -3,7 +3,6 @@ import { ContactHero } from "@/components/contact/ContactHero";
 import { ContactForm } from "@/components/contact/ContactForm";
 import { ContactClosing } from "@/components/contact/ContactClosing";
 import { buildPageMetadata } from "@/lib/seo";
-import { resolveInquiryLabel } from "@/lib/validations/contact";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Contact",
@@ -12,18 +11,13 @@ export const metadata: Metadata = buildPageMetadata({
   path: "/contact",
 });
 
-export default async function ContactPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ service?: string | string[] }>;
-}) {
-  const { service } = await searchParams;
-  const initialProjectType = resolveInquiryLabel(Array.isArray(service) ? service[0] : service);
-
+// Static: served from the CDN. A "/contact?service=…" link's pre-selected
+// project type is read by the form in the browser (see ContactForm).
+export default function ContactPage() {
   return (
     <>
       <ContactHero />
-      <ContactForm initialProjectType={initialProjectType} />
+      <ContactForm />
       <ContactClosing />
     </>
   );

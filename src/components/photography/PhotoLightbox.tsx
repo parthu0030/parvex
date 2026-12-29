@@ -7,6 +7,25 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import type { Photo } from "@/types";
 import { cn } from "@/lib/utils";
 
+/**
+ * The width the photo is actually shown at: it is fitted (object-contain)
+ * into the image area below, so a portrait is limited by the height. Lets
+ * the browser fetch a file sized for the screen instead of one as wide as
+ * the window. Keep in step with the image area's insets.
+ */
+function viewerSizes(p: Photo): string {
+  const r = +(p.width && p.height ? p.width / p.height : p.aspect === "portrait" ? 3 / 4 : 4 / 3).toFixed(3);
+  return `(min-width: 768px) min(calc(100vw - 192px), calc((100vh - 184px) * ${r})), min(calc(100vw - 24px), calc((100vh - 160px) * ${r}))`;
+}
+
+/** The copy of this photo the gallery has already downloaded, if any. */
+function galleryCopy(id: string): string | null {
+  for (const img of document.querySelectorAll<HTMLImageElement>(`img[data-photo-id="${CSS.escape(id)}"]`)) {
+    if (img.complete && img.naturalWidth > 0 && img.currentSrc) return img.currentSrc;
+  }
+  return null;
+}
+
 interface PhotoLightboxProps {
   photos: Photo[];
   index: number;
@@ -81,6 +100,7 @@ export function PhotoLightbox({ photos, index, collectionTitle, onIndexChange, o
   if (!current) return null;
 
   const neighbours = count > 1 ? [photos[(index + 1) % count], photos[(index - 1 + count) % count]] : [];
+  const standIn = galleryCopy(current.id);
 
   return createPortal(
     <div
@@ -133,6 +153,18 @@ export function PhotoLightbox({ photos, index, collectionTitle, onIndexChange, o
 
       {/* Image */}
       <div className="absolute inset-x-3 md:inset-x-24 top-[72px] md:top-[88px] bottom-[88px] md:bottom-[96px]" onClick={(e) => e.stopPropagation()}>
+        {/* The gallery's copy shows at once; the full-quality file
+            replaces it as soon as it arrives. */}
+        {standIn && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={`${current.id}-stand-in`}
+            src={standIn}
+            alt=""
+            aria-hidden="true"
+            className={cn("absolute inset-0 h-full w-full object-contain", current.mono && "img-mono")}
+          />
+        )}
         <Image
           key={current.id}
           src={current.src}
@@ -140,7 +172,7 @@ export function PhotoLightbox({ photos, index, collectionTitle, onIndexChange, o
           fill
           quality={90}
           priority
-          sizes="100vw"
+          sizes={viewerSizes(current)}
           className={cn("object-contain animate-[fadeIn_350ms_ease-out]", current.mono && "img-mono")}
         />
       </div>
@@ -192,7 +224,7 @@ export function PhotoLightbox({ photos, index, collectionTitle, onIndexChange, o
       {/* Preload neighbours so browsing is instant */}
       <div className="sr-only" aria-hidden="true">
         {neighbours.map((p) => (
-          <Image key={p.id} src={p.src} alt="" width={p.width ?? 2400} height={p.height ?? 1800} quality={90} sizes="100vw" loading="eager" />
+          <Image key={p.id} src={p.src} alt="" width={p.width ?? 2400} height={p.height ?? 1800} quality={90} sizes={viewerSizes(p)} loading="eager" />
         ))}
       </div>
     </div>,

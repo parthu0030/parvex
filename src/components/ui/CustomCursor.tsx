@@ -7,7 +7,8 @@ import { useEffect, useRef } from "react";
  *
  * Architecture:
  * - Uses refs + direct DOM style manipulation — zero React state on mousemove.
- * - requestAnimationFrame-based lerp for smoothness without React render cycles.
+ * - requestAnimationFrame-based lerp for smoothness without React render cycles;
+ *   the loop sleeps once the ring has caught up with the pointer.
  * - Disabled on touch / coarse pointer devices.
  * - Respects prefers-reduced-motion (instant follow, no lerp).
  * - pointer-events: none — never blocks clicks.
@@ -320,17 +321,29 @@ export function CustomCursor() {
       }
     };
 
+    // The frame loop runs only while there is something to do: the ring
+    // catching up with the pointer, or a tone check due. Once the ring has
+    // settled it stops, and a check every 200ms (one frame each) catches
+    // what changes under a still pointer — a dialog opening, a preview
+    // playing. Any pointer or scroll event starts it again.
+    let idleTimer = 0;
+    const wake = () => {
+      if (!rafRef.current) rafRef.current = requestAnimationFrame(animate);
+    };
+
     const onMouseMove = (e: MouseEvent) => {
       inside = true;
       posRef.current = { x: e.clientX, y: e.clientY };
       // Dot follows immediately
       dot.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+      wake();
     };
 
     const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
     const lerpFactor = isReducedMotion.current ? 1 : 0.1;
 
     const animate = (now: number) => {
+      rafRef.current = 0;
       if (inside && (toneDirty || now < boostUntil || now - lastToneCheck > 200)) {
         toneDirty = false;
         lastToneCheck = now;
@@ -344,15 +357,24 @@ export function CustomCursor() {
       const nx = lerp(rx, tx, lerpFactor);
       const ny = lerp(ry, ty, lerpFactor);
 
-      if (Math.abs(nx - rx) > 0.01 || Math.abs(ny - ry) > 0.01) {
+      const moving = Math.abs(nx - rx) > 0.01 || Math.abs(ny - ry) > 0.01;
+      if (moving) {
         ringPosRef.current = { x: nx, y: ny };
         ring.style.transform = `translate(${nx}px, ${ny}px)`;
       }
 
-      rafRef.current = requestAnimationFrame(animate);
+      if (moving || toneDirty || now < boostUntil) {
+        rafRef.current = requestAnimationFrame(animate);
+      } else if (inside && !idleTimer) {
+        idleTimer = window.setTimeout(() => {
+          idleTimer = 0;
+          toneDirty = true;
+          wake();
+        }, 200);
+      }
     };
 
-    rafRef.current = requestAnimationFrame(animate);
+    wake();
 
     // Cursor state: expand on interactive elements
     const onMouseOver = (e: MouseEvent) => {
@@ -360,6 +382,7 @@ export function CustomCursor() {
 
       toneDirty = true;
       boostUntil = performance.now() + 450;
+      wake();
 
       const interactive = target.closest(
         "a, button, [data-cursor], [role='button'], input, textarea, select, label"
@@ -385,6 +408,7 @@ export function CustomCursor() {
     // what the cursor sits on without any mouse event.
     const onScroll = () => {
       toneDirty = true;
+      wake();
     };
 
     // Chromium may switch forced dark with the browser's own light/dark theme.
@@ -392,6 +416,7 @@ export function CustomCursor() {
     const onSchemeChange = () => {
       forcedDark = detectForcedDark();
       toneDirty = true;
+      wake();
     };
 
     const onMouseLeave = () => {
@@ -403,6 +428,7 @@ export function CustomCursor() {
     const onMouseEnter = () => {
       inside = true;
       toneDirty = true;
+      wake();
       dot.style.opacity = "1";
       ring.style.opacity = "1";
     };
@@ -422,6 +448,8 @@ export function CustomCursor() {
       document.documentElement.removeEventListener("mouseleave", onMouseLeave);
       document.documentElement.removeEventListener("mouseenter", onMouseEnter);
       cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+      window.clearTimeout(idleTimer);
       document.documentElement.style.cursor = "";
     };
   }, []);
