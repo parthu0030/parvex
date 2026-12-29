@@ -17,13 +17,22 @@ import { useEffect, useRef } from "react";
  *   (role="dialog"); dark buttons, the nav pill, translucent overlays and
  *   photos inside light sections are read from what is painted under the
  *   pointer. Colours live in CSS variables and ease over 200ms.
- * - Works under a browser's forced dark mode (Chrome's Auto Dark Mode):
- *   the cursor opts out of being repainted and reads surfaces as the
- *   browser actually paints them.
+ * - Works under a browser's forced dark mode. The cursor opts out of being
+ *   repainted. Chrome's Auto Dark Mode is detected, so surfaces are read as
+ *   it paints them. Safari's Adaptive Dark Mode hides itself from scripts,
+ *   so over the near-white surfaces it would darken the cursor inverts what
+ *   is actually painted instead: black on a white page, white on one the
+ *   browser has darkened.
  */
 
-/** Ink of the cursor: "light" = white (for dark surfaces), "dark" = near-black. */
-type Tone = "light" | "dark";
+/**
+ * Ink of the cursor: "light" = white with a soft glow (dark surfaces),
+ * "dark" = near-black (mid-tones and photos), "invert" = white blended with
+ * difference (near-white page surfaces: black on white, white where the
+ * browser has darkened them).
+ */
+type Tone = "light" | "dark" | "invert";
+type Surface = { rgb: RGB; photo: boolean };
 type RGB = [number, number, number];
 type RGBA = [number, number, number, number];
 
@@ -74,6 +83,12 @@ const channel = (c: number) => {
 };
 const luminance = ([r, g, b]: RGB | RGBA) =>
   0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+// Perceived brightness on a 0–255 scale — the measure browsers' forced dark
+// modes use to decide which backgrounds to darken.
+const brightness = ([r, g, b]: RGB | RGBA) => 0.299 * r + 0.587 * g + 0.114 * b;
+// Page surfaces brighter than this are ones a dark mode darkens (Chrome's
+// cut-off is 205), so the cursor inverts what is painted there.
+const NEAR_WHITE = 200;
 
 /*
  * Forced dark — Chrome's "Auto Dark Mode for Web Contents" (and the same
@@ -104,8 +119,8 @@ function detectForcedDark(): boolean {
 // Chrome 159). Returned as a neutral grey of that lightness, which is all
 // the tone choice needs; alpha is kept, as the browser keeps it.
 function forcedDarkPaint(c: RGBA): RGBA {
-  const [r, g, b, a] = c;
-  if (0.299 * r + 0.587 * g + 0.114 * b <= 205) return c;
+  const a = c[3];
+  if (brightness(c) <= 205) return c;
   const y = luminance(c);
   const lightness = y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y;
   const inverted = Math.max(6, 126 - 1.2 * lightness);
@@ -171,10 +186,12 @@ function sampleImage(img: HTMLImageElement, x: number, y: number): RGB | null {
 // The colour actually painted under (x, y): walk the hit-test stack from the
 // top, composite translucent layers, stop at the first opaque surface, a dark
 // theme marker or a readable photo. Under forced dark, background colours are
-// taken as the browser repaints them.
-function surfaceAt(x: number, y: number, forcedDark: boolean): RGB {
+// taken as the browser repaints them. `photo` says the colour came from an
+// image, which dark modes leave alone.
+function surfaceAt(x: number, y: number, forcedDark: boolean): Surface {
   const layers: RGBA[] = [];
   let base: RGB | null = null;
+  let photo = false;
   const paint = (c: RGBA) => (forcedDark ? forcedDarkPaint(c) : c);
 
   // Fixed chrome that ignores pointer events (the header's frosted bar) still
@@ -207,6 +224,7 @@ function surfaceAt(x: number, y: number, forcedDark: boolean): RGB {
       const sample = sampleImage(el, x, y);
       if (sample) {
         base = sample;
+        photo = true;
         break;
       }
       continue;
@@ -230,7 +248,7 @@ function surfaceAt(x: number, y: number, forcedDark: boolean): RGB {
     out[1] = g * a + out[1] * (1 - a);
     out[2] = b * a + out[2] * (1 - a);
   }
-  return out;
+  return { rgb: out, photo };
 }
 
 export function CustomCursor() {
@@ -278,10 +296,24 @@ export function CustomCursor() {
     const updateTone = () => {
       const { x, y } = posRef.current;
       if (x < 0 || y < 0) return;
-      const l = luminance(surfaceAt(x, y, forcedDark));
-      const next: Tone =
+      const surface = surfaceAt(x, y, forcedDark);
+      const l = luminance(surface.rgb);
+      let next: Tone =
         tone === "light" ? (l > TO_DARK_ABOVE ? "dark" : "light") : l < TO_LIGHT_BELOW ? "light" : "dark";
+      // A near-white page surface may be painted dark by a browser dark mode
+      // that the page can't see (Safari's), so invert what is painted there.
+      if (next === "dark" && !surface.photo && brightness(surface.rgb) > NEAR_WHITE) next = "invert";
       if (next !== tone || ring.dataset.tone !== next) {
+        // "dark" and "invert" both read black on a white page: swap them
+        // without easing the ink, or the ring would flash pale in between.
+        if ((tone === "dark" && next === "invert") || (tone === "invert" && next === "dark")) {
+          ring.dataset.snap = "";
+          dot.dataset.snap = "";
+          requestAnimationFrame(() => {
+            delete ring.dataset.snap;
+            delete dot.dataset.snap;
+          });
+        }
         tone = next;
         ring.dataset.tone = next;
         dot.dataset.tone = next;
@@ -471,15 +503,30 @@ export function CustomCursor() {
           --cursor-paper: #ffffff;
           /* Keep a browser's forced dark mode from repainting the ink —
              the tone logic already accounts for it. */
-          color-scheme: only light;
+          color-scheme: light only;
         }
         .cursor-dot[data-tone="light"],
-        .cursor-ring[data-tone="light"] {
+        .cursor-ring[data-tone="light"],
+        .cursor-dot[data-tone="invert"],
+        .cursor-ring[data-tone="invert"] {
           --cursor-ink: #ffffff;
           --cursor-paper: #0a0a0a;
         }
         .cursor-ring[data-tone="light"] {
           box-shadow: 0 0 10px rgba(255, 255, 255, 0.22);
+        }
+        .cursor-dot[data-tone="invert"],
+        .cursor-ring[data-tone="invert"] {
+          mix-blend-mode: difference;
+        }
+        .cursor-dot[data-snap] {
+          transition: none !important;
+        }
+        .cursor-ring[data-snap] {
+          transition-property: width, height, margin, box-shadow !important;
+        }
+        .cursor-ring[data-snap] > span {
+          transition-property: opacity !important;
         }
         .cursor-ring[data-expanded="true"] {
           width: 60px;
