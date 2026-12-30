@@ -13,9 +13,11 @@ import { CaseStudyGallery } from "@/components/casestudy/CaseStudyGallery";
 import { CaseStudyResults } from "@/components/casestudy/CaseStudyResults";
 import { CaseStudyNavigation } from "@/components/casestudy/CaseStudyNavigation";
 import { CTASection } from "@/components/home/CTASection";
+import { PhotographyInstagram } from "@/components/photography/PhotographyInstagram";
 import { PhotographyPortfolio } from "@/components/photography/PhotographyPortfolio";
 import { PHOTOGRAPHY_SHOWCASE_SLUG } from "@/data/photography";
 import { VideoPortfolio } from "@/components/videography/VideoPortfolio";
+import { VideographyInstagram } from "@/components/videography/VideographyInstagram";
 import { VIDEOGRAPHY_SHOWCASE_SLUG } from "@/data/videography";
 import { buildPageMetadata } from "@/lib/seo";
 import { CaseStudyAnimationInit } from "@/components/casestudy/CaseStudyAnimationInit";
@@ -115,6 +117,7 @@ export default async function CaseStudyPage({ params }: PageProps) {
               photographs that are already in the portfolio. */}
           <CaseStudyHero project={project} showCover={false} />
           <PhotographyPortfolio />
+          <PhotographyInstagram />
           <CaseStudyOverview project={project} />
           <CaseStudyChallenge project={project} />
           <CaseStudySolution project={project} />
@@ -130,6 +133,7 @@ export default async function CaseStudyPage({ params }: PageProps) {
               is skipped so the first moving image is Parvex's own work. */}
           <CaseStudyHero project={project} showCover={false} />
           <VideoPortfolio />
+          <VideographyInstagram />
           <CaseStudyOverview project={project} />
           <CaseStudyChallenge project={project} />
           <CaseStudySolution project={project} />

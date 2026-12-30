@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
 import { Logo } from "@/components/ui/Logo";
+import { FooterInstagram } from "@/components/layout/FooterInstagram";
 import { FOOTER_SECTIONS } from "@/constants/navigation";
 import { COMPANY, CONTACT_LINKS } from "@/data/company";
 import { useRevealChildren } from "@/hooks/useReveal";
@@ -12,8 +13,12 @@ export function Footer() {
   const colsRef = useRevealChildren<HTMLDivElement>(60, { threshold: 0.05 });
 
   return (
-    <footer data-nav-theme="dark" className="bg-[#0A0A0A] text-white border-t border-white/[0.08]">
+    // Overlaps the section above by a pixel: where the page's height is
+    // fractional, the white page behind would otherwise brighten the top line.
+    <footer data-nav-theme="dark" className="-mt-px bg-[#0A0A0A] text-white border-t border-white/[0.08]">
       <Container>
+        <FooterInstagram />
+
         {/* Columns */}
         <div
           ref={colsRef}
