@@ -34,6 +34,12 @@ const AV1 = 'video/mp4; codecs="av01.0.08M.10, mp4a.40.2"';
 const smallerEncodes = (id: string, codecs: ("hevc" | "av1")[] = ["hevc", "av1"]) =>
   codecs.map((c) => ({ src: `${V}/${id}.${c}.mp4`, type: c === "hevc" ? HEVC : AV1 }));
 
+/** Production credits, filming first, as they read under each title. */
+const filmCredits = (filmedBy: string, editedBy = "Parth Panchal") => [
+  { role: "Filmed by", name: filmedBy },
+  { role: "Edited by", name: editedBy },
+];
+
 export const VIDEO_CATEGORIES = ["Event", "Travel", "Behind the Scenes", "Food"] as const;
 
 export const VIDEOGRAPHY: Video[] = [
@@ -41,6 +47,7 @@ export const VIDEOGRAPHY: Video[] = [
     id: "navratri-nights",
     type: "video",
     title: "Navshakti — Volunteer's Meet",
+    credits: filmCredits("Parth Panchal"),
     category: "Event",
     description:
       "An open-air evening for Navratri 2026 — musicians seated cross-legged on a low platform, a crowd packed in close, and a host moving through it, holding out a phone to collect reactions.",
@@ -59,6 +66,7 @@ export const VIDEOGRAPHY: Video[] = [
     id: "ladakh",
     type: "video",
     title: "Ladakh",
+    credits: filmCredits("Pritesh Pokiya"),
     category: "Travel",
     description:
       "A short film of the high desert, opening on “A place can't be that beautiful” — prayer flags snapping in the wind, a shepherd with his flock, a wind-ruffled lake, market streets after dark and an observatory under cloud.",
@@ -76,6 +84,7 @@ export const VIDEOGRAPHY: Video[] = [
     id: "festive-fashion-behind-the-scenes",
     type: "video",
     title: "Festive Wear — Behind the Scenes",
+    credits: filmCredits("Parth Panchal"),
     category: "Behind the Scenes",
     description:
       "On set for a traditional-wear shoot: models in vivid lehengas against a deep red backdrop, haze cut by hard light, last touches from make-up, and the camera team working between setups.",
@@ -93,6 +102,7 @@ export const VIDEOGRAPHY: Video[] = [
     id: "cakebae-behind-the-scenes",
     type: "video",
     title: "Behind the Scene ft. cakebae",
+    credits: filmCredits("Parth Panchal"),
     category: "Behind the Scenes",
     description:
       "A dessert product shoot seen from the side of the set — gift hampers, pastry boxes and a cocoa-dusted tray styled by hand, each arrangement checked on a tripod-mounted camera before the shot.",
@@ -110,6 +120,7 @@ export const VIDEOGRAPHY: Video[] = [
     id: "eggless-french-toast",
     type: "video",
     title: "Eggless French Toast",
+    credits: filmCredits("Parth Panchal"),
     category: "Food",
     description:
       "A recipe film in soft daylight: batter whisked in a wooden bowl, butter on the pan, the flip, then maple, raspberries and a final dusting of powdered sugar.",
@@ -128,6 +139,7 @@ export const VIDEOGRAPHY: Video[] = [
     id: "choco-chana-power-bites",
     type: "video",
     title: "Choco Chana Power Bites",
+    credits: filmCredits("Parth Panchal"),
     category: "Food",
     description:
       "On a pale stone counter: chickpeas, dates and cocoa blended and pressed into a lined glass dish, finished with a chocolate layer and walnuts, then served stacked on a glass cake stand under a cloche.",
@@ -145,6 +157,7 @@ export const VIDEOGRAPHY: Video[] = [
     id: "protein-punch-sandwich",
     type: "video",
     title: "Protein Punch Sandwich",
+    credits: filmCredits("Parth Panchal"),
     category: "Food",
     description:
       "A recipe film on a pale counter: grated fillings, carrot, capsicum and coriander tipped into a wooden bowl and mixed, spread thick on bread, then grill-pressed until striped and golden and served on a white plate.",
@@ -163,6 +176,7 @@ export const VIDEOGRAPHY: Video[] = [
     id: "kankotri-lekhan",
     type: "video",
     title: "Kankotri Lekhan",
+    credits: filmCredits("Parth Panchal"),
     category: "Event",
     description:
       "The writing of the first wedding invitation: a floor laid with rose petals and white blooms, cards and peacock-feather pens on flower-edged stools, family arriving, the couple writing side by side, and an embrace from an elder.",

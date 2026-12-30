@@ -358,6 +358,9 @@ function FilmCollection({
                 <span className="text-white/35 tabular-nums mr-2 text-[13px]">{pad(numberOf(video))}</span>
                 {video.title}
               </h4>
+              {/* A step smaller on phones, where two cards share the row, so
+                  "Filmed by Pritesh Pokiya" stays on one line. */}
+              <VideoCredits video={video} className="text-[12px]" />
               <p className="text-[14px] text-white/55 leading-[1.65] line-clamp-3 md:line-clamp-none">{video.description}</p>
             </div>
           </article>
